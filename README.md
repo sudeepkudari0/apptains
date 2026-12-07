@@ -4,16 +4,19 @@ A small reservation system built with React, Hono on Bun, PostgreSQL, and Drizzl
 
 ## Run locally
 
-Requirements: Bun 1.1+ and Docker.
+Requirements: Bun 1.1+ and Docker or Podman with Compose support.
 
 ```bash
 cp .env.example .env
 bun install
-docker compose up -d
+# Use either Docker or Podman:
+podman compose up -d
 bun run db:migrate
 bun run db:seed
 bun run dev
 ```
+
+With Docker, replace `podman compose` with `docker compose`.
 
 Open `http://localhost:5173`.
 
