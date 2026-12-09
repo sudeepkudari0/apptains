@@ -9,14 +9,17 @@ import { payments, seats } from "./db/schema";
 
 const app = new Hono();
 app.use("/api/*", cors());
+
 const holdInput = z.object({
   seatNumber: z.number().int().min(1).max(100),
   name: z.string().trim().min(1).max(80),
 });
+
 const paymentInput = z.object({
   holdId: z.string().min(1),
   amount: z.number().int().positive(),
 });
+
 const releaseExpired = async () => {
   await db
     .update(seats)
@@ -31,6 +34,7 @@ const releaseExpired = async () => {
 };
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+
 app.get("/api/seats", async (c) => {
   await releaseExpired();
   const rows = await db
@@ -45,6 +49,7 @@ app.get("/api/seats", async (c) => {
     .orderBy(seats.number);
   return c.json(rows);
 });
+
 app.post("/api/holds", zValidator("json", holdInput), async (c) => {
   const { seatNumber, name } = c.req.valid("json");
   const holdId = crypto.randomUUID();
@@ -75,6 +80,7 @@ app.post("/api/holds", zValidator("json", holdInput), async (c) => {
   if (!seat) return c.json({ error: "Seat is no longer available" }, 409);
   return c.json(seat, 201);
 });
+
 app.post("/api/payments", zValidator("json", paymentInput), async (c) => {
   const { holdId, amount } = c.req.valid("json");
   const result = await db
@@ -117,13 +123,18 @@ app.post("/api/payments", zValidator("json", paymentInput), async (c) => {
   if (!result) return c.json({ error: "Hold has expired" }, 409);
   return c.json(result);
 });
+
 app.onError((error, c) => {
   console.error(error);
   return c.json({ error: "Internal server error" }, 500);
 });
+
 const port = Number(process.env.PORT ?? 3000);
+
 const server = serve({ fetch: app.fetch, port });
+
 console.log(`API listening on http://localhost:${port}`);
+
 process.on("SIGINT", async () => {
   server.close();
   await pool.end();

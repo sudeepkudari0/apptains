@@ -30,6 +30,7 @@ function App() {
     heldUntil: string;
   } | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
+  const [duplicateMessage, setDuplicateMessage] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const loadSeats = useCallback(async () => {
@@ -79,17 +80,22 @@ function App() {
       setLoading(false);
     }
   };
-  const pay = async () => {
+  const pay = async (isDuplicate = false) => {
     if (!hold) return;
+    const hadPayment = Boolean(payment);
     setLoading(true);
     setMessage("");
     try {
-      setPayment(
-        await api<Payment>("/api/payments", {
+      const result = await api<Payment>("/api/payments", {
           method: "POST",
           body: JSON.stringify({ holdId: hold.holdId, amount: 499 }),
-        }),
-      );
+        });
+      setPayment(result);
+      setDuplicateMessage(isDuplicate
+        ? hadPayment
+          ? "Duplicate request received — existing transaction returned."
+          : "No previous payment existed; this request created the first transaction."
+        : "");
       await loadSeats();
     } catch (error) {
       setMessage((error as Error).message);
@@ -183,13 +189,6 @@ function App() {
               >
                 Pay now <span>→</span>
               </button>
-              <button
-                className="secondary"
-                disabled={loading}
-                onClick={() => void pay()}
-              >
-                Send duplicate
-              </button>
             </div>
           )}
           {payment && (
@@ -202,6 +201,14 @@ function App() {
                   same transaction.
                 </small>
               </div>
+              <button
+                className="secondary"
+                disabled={loading}
+                onClick={() => void pay(true)}
+              >
+                Send duplicate
+              </button>
+              {duplicateMessage && <small className="duplicate-message">{duplicateMessage}</small>}
             </div>
           )}
           {message && <div className="message">{message}</div>}
